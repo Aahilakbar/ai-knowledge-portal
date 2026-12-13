@@ -11,7 +11,7 @@ public record ResDto(int Id, int Fam, string Title, string Sum, string? Body, st
     string Lang, string? Len, string? Dur, string? Cost, string? CostT, string? Cert, string? Pre, bool? Priv, string? Eth, string Org, List<string> Tags, string Status,
     bool Feat, bool Inst, string? Board, string? Owner, string? Note, bool Dup, DateTime? Due, DateTime Added, string? Img, string? ImgUrl);
 public record CardDto(int Id, string Title, string Org, string Lang, string Lvl, string Fmt, string? Cost, string? Len, string Topic, string? Img, string? ImgUrl);
-public record AnswersIn(string? Lang, List<int> Answers);
+public record AnswersIn(string? Lang, List<int> Answers, string? Version = null);
 public record FeedbackIn(int Rating, string? Comment);
 public record RequestIn(string Org, string Purpose, string Reply);
 
@@ -181,8 +181,9 @@ public static class PublicEndpoints
 
         g.MapPost("/assessment/submit", async (AnswersIn body, PortalDb db, ClaimsPrincipal user, SettingsService settings, EventQueue events) =>
         {
-            var quiz = await db.Quizzes.Include(z => z.Questions).ThenInclude(q => q.Texts).FirstOrDefaultAsync(z => z.Purpose == "assessment" && z.Published);
-            if (quiz is null) return Results.NotFound();
+            var quiz = await db.Quizzes.Include(z => z.Questions).ThenInclude(q => q.Texts)
+                .FirstOrDefaultAsync(z => z.Purpose == "assessment" && (body.Version == null ? z.Published : z.Version == body.Version));
+            if (quiz is null) return Results.NotFound(new { error = "That assessment version is unavailable. Start the literacy check again." });
             var s = await settings.GetAsync();
             var lang = Map.Lang(body.Lang);
             var (score, review, dom) = QuizEngine.Mark(quiz, lang, body.Answers ?? []);

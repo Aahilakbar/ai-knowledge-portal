@@ -44,6 +44,7 @@ public class PortalDb(DbContextOptions<PortalDb> options) : DbContext(options)
         b.Entity<LearningPathItem>().HasOne<Resource>().WithMany().HasForeignKey(x => x.ResourceId).OnDelete(DeleteBehavior.Cascade);
 
         b.Entity<Quiz>().HasIndex(x => new { x.Purpose, x.FamilyId });
+        b.Entity<Quiz>().Property(x => x.Published).IsConcurrencyToken();
         b.Entity<Quiz>().HasMany(x => x.Questions).WithOne().HasForeignKey(x => x.QuizId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<Question>().HasMany(x => x.Texts).WithOne().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
         b.Entity<QuestionText>().HasIndex(x => new { x.QuestionId, x.Language }).IsUnique();

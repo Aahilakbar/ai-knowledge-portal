@@ -1,0 +1,12 @@
+.admin-page { margin: 0; }
+.admin-page .bar { justify-content: space-between; }
+.admin-tools [hidden] { display: none; }
+.admin-login { width: min(100% - 32px, 420px); margin-inline: auto; padding-block: clamp(48px, 12vh, 128px); }
+.admin-login .panel { padding: clamp(20px, 5vw, 32px); }
+.admin-login .form { gap: 18px; }
+.admin-login button { width: 100%; }
+.admin-page .rail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 8px; }
+.assessment-question details { border-top: 1px solid var(--line); padding-top: 10px; }
+.assessment-question details .stack { margin-top: 10px; }
+.admin-page .question-draft { margin-top: 10px; }
+.admin-page fieldset:is([data-qid], [data-assessment-id]):focus-within { border-color: var(--accent); }

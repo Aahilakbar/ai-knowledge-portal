@@ -13,7 +13,7 @@ A mobile-first, multilingual (English, Urdu, Gujarati) learning portal built fro
 
 The catalogue is seeded on first run with the 78 recommended courses (`src/Portal.Api/Seed/catalogue.txt`), four starter learning paths, a nine-question literacy check in three languages, and one sample native guide with a quiz.
 
-Course cards show a thumbnail, chosen in this order: an image staff uploaded; the provider's own share-preview image (the picture messaging apps show for a pasted link), loaded from the provider's site; otherwise a cover drawn in the topic's colour. On a new database, sign in as a content administrator and press **Fetch missing course images** in the Content library to collect the preview images for the seeded catalogue. Icons and the home-page artwork are inline SVG in `web/js/icons.js`, so the project ships no third-party images.
+Course cards show a thumbnail, chosen in this order: an image staff uploaded; the provider's own share-preview image (the picture messaging apps show for a pasted link), loaded from the provider's site; otherwise a cover drawn in the topic's colour. On a new database, sign in as a content administrator and press **Fetch missing course images** in **Courses & content** to collect the preview images for the seeded catalogue. Icons and the home-page artwork are inline SVG in `web/js/icons.js`, so the project ships no third-party images.
 
 ## Run it locally (Windows, SQL Server Express)
 
@@ -29,7 +29,7 @@ dotnet run --project src/Portal.Api --urls http://localhost:5080
 
 4. Open <http://localhost:5080>. The database `AiKnowledgePortal` is created, migrated and seeded automatically.
 
-In development no mail provider is needed: the verification code is shown on screen. Staff sign in from the "Staff sign-in" link in the footer.
+In development no mail provider is needed: the verification code is shown on screen. Staff sign in at <http://localhost:5080/admin>.
 
 ## Run it with Docker (all three tiers)
 
@@ -43,7 +43,7 @@ Fill in `.env` (SQL password, a JWT key of 32+ characters, the first super admin
 docker compose up -d --build
 ```
 
-The portal is then on <http://localhost:8080>. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for production hosting, HTTPS, scaling and backups.
+The public portal is on <http://localhost:8080> and staff sign in at <http://localhost:8080/admin>. If you change `WEB_PORT`, use that port for both pages. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for production hosting, HTTPS, scaling and backups.
 
 ## Tests
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Portal · AI Knowledge Portal</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-page">
+  <header class="top"><div class="wrap bar">
+    <a class="logo" href="/admin"><b>AI</b><span>Knowledge Portal</span></a>
+    <div class="admin-tools row">
+      <a class="btn ghost sm" href="/">View website</a>
+      <button class="btn ghost sm" id="admin-signout" data-a="signout" hidden>Sign out</button>
+    </div>
+  </div></header>
+  <div id="app"><main class="wrap"><p role="status">Loading…</p></main></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/js/admin-app.js?v=3"></script>
+</body>
+</html>

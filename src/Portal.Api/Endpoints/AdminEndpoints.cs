@@ -15,6 +15,9 @@ public record PathIn(string Title, string? Desc, string? Lvl, string? Status, Li
 public record GenIn(string? Notes, string? Tstat, bool Visual, int N, string? Diff, List<string>? Types, List<string>? Langs);
 public record QTextIn(string? Q, List<string>? Opts, string? Expl, bool Ok);
 public record QIn(string? Q, List<string>? Opts, int? Ans, string? Expl, string? Ref, bool Verified, Dictionary<string, QTextIn>? Tr);
+public record ManualQuestionIn(string? Type, string? Q, List<string>? Opts, int? Ans, string? Expl, string? Ref);
+public record AssessmentQuestionIn(string? Type, string? Domain, int? Ans, Dictionary<string, QTextIn>? Texts);
+public record AssessmentIn(string? Version, List<AssessmentQuestionIn>? Questions);
 public record StaffIn(string Name, string Email, string Role, string Password);
 public record StaffPatch(string? Role, bool? Active);
 public record MetaIn(string? Url, string? Text);
@@ -55,6 +58,30 @@ public static class AdminEndpoints
             if (d.Tr is not null && d.Tr.TryGetValue(l, out var t) && !string.IsNullOrWhiteSpace(t.Q))
                 q.Texts.Add(new QuestionText { Language = l, Text = t.Q!, Options = t.Opts ?? [], Explanation = t.Expl ?? "", Reviewed = false });
     }
+
+    static List<string> OptionLines(List<string>? options) =>
+        (options ?? []).Where(o => !string.IsNullOrWhiteSpace(o)).Select(o => o.Trim()).ToList();
+
+    static Task<Quiz?> QuizFor(PortalDb db, int familyId) => db.Quizzes.Include(z => z.Questions).ThenInclude(q => q.Texts)
+        .FirstOrDefaultAsync(z => z.Purpose == "content" && z.FamilyId == familyId);
+
+    static Task<TResult> WriteContentQuiz<TResult>(PortalDb db, int familyId, Func<Quiz, TResult> write) =>
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            // Lock the family range when creating a quiz so parallel requests cannot create two quizzes.
+            db.ChangeTracker.Clear();
+            await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var quiz = await QuizFor(db, familyId);
+            if (quiz is null)
+            {
+                quiz = new Quiz { FamilyId = familyId, Purpose = "content" };
+                db.Quizzes.Add(quiz);
+            }
+            var result = write(quiz);
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return result;
+        });
 
     public static void MapAdmin(this WebApplication app)
     {
@@ -236,7 +263,8 @@ public static class AdminEndpoints
         content.MapPut("/paths/{id:int}", (int id, PathIn b, PortalDb db, ClaimsPrincipal who, IOutputCacheStore store, IMemoryCache cache) => SavePath(id, b, db, who, store, cache));
 
         // ---------- Module 09: AI-assisted quiz authoring with human approval ----------
-        static Task<Quiz?> QuizFor(PortalDb db, int familyId) => db.Quizzes.Include(z => z.Questions).ThenInclude(q => q.Texts).FirstOrDefaultAsync(z => z.Purpose == "content" && z.FamilyId == familyId);
+        static IQueryable<Question> ContentQuestions(PortalDb db) =>
+            db.Questions.Where(q => db.Quizzes.Any(z => z.Id == q.QuizId && z.Purpose == "content"));
 
         content.MapGet("/quiz/{resourceId:int}", async (int resourceId, PortalDb db) =>
         {
@@ -244,6 +272,85 @@ public static class AdminEndpoints
             if (r is null) return Results.NotFound();
             var z = await QuizFor(db, r.FamilyId);
             return Results.Ok(new { hasBody = !string.IsNullOrWhiteSpace(r.Body), published = z?.Published ?? false, tstat = z?.TranscriptStatus, visual = z?.VisualFlag ?? false, questions = z?.Questions.OrderBy(q => q.Position).ThenBy(q => q.Id).Select(QView) ?? [] });
+        });
+
+        content.MapPost("/quiz/{resourceId:int}/questions", async (int resourceId, ManualQuestionIn b, PortalDb db, ClaimsPrincipal who) =>
+        {
+            var options = OptionLines(b.Opts);
+            if (string.IsNullOrWhiteSpace(b.Q) || string.IsNullOrWhiteSpace(b.Expl) || options.Count < 2 || b.Ans is not int answer || answer < 0 || answer >= options.Count)
+                return Results.BadRequest(new { error = "Enter a question, at least two options, a valid correct option and an explanation." });
+            if (b.Type is not ("mc" or "tf" or "scenario") || b.Type == "tf" && options.Count != 2)
+                return Results.BadRequest(new { error = "Choose a valid question type. True / false questions need two options." });
+            var resource = await db.Resources.AsNoTracking().FirstOrDefaultAsync(r => r.Id == resourceId && r.Status != Status.Archived);
+            if (resource is null) return Results.NotFound();
+            var question = await WriteContentQuiz(db, resource.FamilyId, quiz =>
+            {
+                var item = new Question { Position = quiz.Questions.Select(q => q.Position).DefaultIfEmpty(-1).Max() + 1 };
+                Apply(item, new DraftQuestion(b.Type, b.Q.Trim(), options, answer, b.Expl.Trim(), b.Ref, null, null), false, "Manual entry", who.StaffName(), []);
+                quiz.Questions.Add(item);
+                db.Log(who, "Question added manually", resource.Title, "resource", resource.Id);
+                return item;
+            });
+            return Results.Ok(QView(question));
+        });
+
+        content.MapGet("/assessment", async (PortalDb db) =>
+        {
+            var quiz = await db.Quizzes.AsNoTracking().Include(z => z.Questions).ThenInclude(q => q.Texts)
+                .FirstOrDefaultAsync(z => z.Purpose == "assessment" && z.Published);
+            if (quiz is null) return Results.NotFound();
+            return Results.Ok(new
+            {
+                version = quiz.Version,
+                questions = QuizEngine.Live(quiz).Select(q => new
+                {
+                    q.Id, q.Type, q.Domain, ans = q.CorrectIndex,
+                    texts = q.Texts.ToDictionary(t => t.Language, t => new { q = t.Text, opts = t.Options, expl = t.Explanation })
+                })
+            });
+        });
+
+        content.MapPut("/assessment", async (AssessmentIn b, PortalDb db, ClaimsPrincipal who) =>
+        {
+            if (b.Questions is not { Count: > 0 }) return Results.BadRequest(new { error = "Add at least one assessment question." });
+            var current = await db.Quizzes.SingleOrDefaultAsync(z => z.Purpose == "assessment" && z.Published);
+            if (current is null) return Results.NotFound();
+            if (current.Version != b.Version) return Results.Conflict(new { error = "The assessment changed. Reload before publishing again." });
+
+            var replacement = new Quiz { Purpose = "assessment", Published = true, Version = $"v-{Guid.NewGuid():N}" };
+            var author = who.StaffName();
+            var now = DateTime.UtcNow;
+            foreach (var (input, position) in b.Questions.Select((item, index) => (item, index)))
+            {
+                var questionNumber = position + 1;
+                if (input is null || input.Type is not ("mc" or "tf" or "scenario") || input.Domain is not ("c" or "p" or "s") || input.Ans is not int answer || input.Texts is null)
+                    return Results.BadRequest(new { error = $"Question {questionNumber} needs a type, domain, correct option and translations." });
+
+                var question = new Question
+                {
+                    Type = input.Type, Domain = input.Domain, Position = position, CorrectIndex = answer,
+                    Status = "approved", Verified = true, Generator = "Manual assessment editor",
+                    GeneratedAt = now, GeneratedBy = author, ApprovedAt = now, ApprovedBy = author
+                };
+                foreach (var lang in new[] { "en", "ur", "gu" })
+                {
+                    input.Texts.TryGetValue(lang, out var translation);
+                    var options = OptionLines(translation?.Opts);
+                    if (string.IsNullOrWhiteSpace(translation?.Q) || string.IsNullOrWhiteSpace(translation.Expl) ||
+                        options.Count < 2 || answer < 0 || answer >= options.Count || input.Type == "tf" && options.Count != 2 ||
+                        question.Texts.Count > 0 && options.Count != question.Texts[0].Options.Count)
+                        return Results.BadRequest(new { error = $"Question {questionNumber} needs complete English, Urdu and Gujarati versions with the same option count and a valid correct option." });
+                    question.Texts.Add(new QuestionText { Language = lang, Text = translation.Q.Trim(), Options = options, Explanation = translation.Expl.Trim(), Reviewed = true });
+                }
+                replacement.Questions.Add(question);
+            }
+
+            current.Published = false;
+            db.Quizzes.Add(replacement);
+            db.Log(who, "Literacy assessment published", replacement.Version);
+            try { await db.SaveChangesAsync(); }
+            catch (DbUpdateConcurrencyException) { return Results.Conflict(new { error = "The assessment changed. Reload before publishing again." }); }
+            return Results.Ok(new { version = replacement.Version });
         });
 
         content.MapPost("/quiz/{resourceId:int}/generate", async (int resourceId, GenIn b, PortalDb db, AiDrafter ai, ClaimsPrincipal who) =>
@@ -258,25 +365,29 @@ public static class AdminEndpoints
             var source = tstat == "none" ? "" : !string.IsNullOrWhiteSpace(b.Notes) ? b.Notes!.Trim() : r.Body ?? "";
             var weak = source.Length == 0;
             var (drafts, generator) = await ai.DraftQuestionsAsync(weak ? $"{r.Title}. {r.Summary}" : source, new QuizSpec(Math.Clamp(b.N, 1, 10), b.Diff ?? "beg", types, langs, weak));
-            var z = await QuizFor(db, r.FamilyId);
-            if (z is null) { z = new Quiz { FamilyId = r.FamilyId, Purpose = "content" }; db.Quizzes.Add(z); }
-            z.TranscriptStatus = tstat; z.VisualFlag = b.Visual;
-            var pos = z.Questions.Count == 0 ? 0 : z.Questions.Max(q => q.Position) + 1;
-            var added = 0;
-            foreach (var d in drafts.Where(d => !string.IsNullOrWhiteSpace(d.Q) && d.Opts is { Count: >= 2 }))
+            var validDrafts = drafts.Where(d => !string.IsNullOrWhiteSpace(d.Q) && d.Opts is { Count: >= 2 }).ToList();
+            var added = validDrafts.Count;
+            if (added == 0) return Results.BadRequest(new { error = "No questions could be drafted from this source. Add more source text." });
+            await WriteContentQuiz(db, r.FamilyId, quiz =>
             {
-                var q = new Question { Position = pos++ };
-                Apply(q, d, weak, generator, who.StaffName(), langs);
-                z.Questions.Add(q); added++;
-            }
-            db.Log(who, "Quiz draft generated", $"{added} question(s) for {r.Title}; text status: {tstat}; generator: {generator}", "resource", r.Id);
-            await db.SaveChangesAsync();
-            return added == 0 ? Results.BadRequest(new { error = "No questions could be drafted from this source. Add more source text." }) : Results.Ok(new { added, generator });
+                quiz.TranscriptStatus = tstat;
+                quiz.VisualFlag = b.Visual;
+                var position = quiz.Questions.Select(q => q.Position).DefaultIfEmpty(-1).Max() + 1;
+                foreach (var draft in validDrafts)
+                {
+                    var item = new Question { Position = position++ };
+                    Apply(item, draft, weak, generator, who.StaffName(), langs);
+                    quiz.Questions.Add(item);
+                }
+                db.Log(who, "Quiz draft generated", $"{added} question(s) for {r.Title}; text status: {tstat}; generator: {generator}", "resource", r.Id);
+                return added;
+            });
+            return Results.Ok(new { added, generator });
         }).RequireRateLimiting("ai");
 
         content.MapPut("/questions/{id:int}", async (int id, QIn b, PortalDb db, ClaimsPrincipal who) =>
         {
-            var q = await db.Questions.Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
+            var q = await ContentQuestions(db).Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
             if (q is null) return Results.NotFound();
             var en = q.Texts.First(t => t.Language == "en");
             var opts = (b.Opts ?? []).Select(o => o.Trim()).Where(o => o.Length > 0).ToList();
@@ -306,7 +417,7 @@ public static class AdminEndpoints
 
         content.MapPost("/questions/{id:int}/approve", async (int id, PortalDb db, ClaimsPrincipal who) =>
         {
-            var q = await db.Questions.Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
+            var q = await ContentQuestions(db).Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
             if (q is null) return Results.NotFound();
             var en = q.Texts.First(t => t.Language == "en");
             if (q.CorrectIndex is null || en.Options.Count < 2 || string.IsNullOrWhiteSpace(en.Explanation) || string.IsNullOrWhiteSpace(en.Text))
@@ -320,7 +431,7 @@ public static class AdminEndpoints
 
         content.MapPost("/questions/{id:int}/unapprove", async (int id, PortalDb db, ClaimsPrincipal who) =>
         {
-            var q = await db.Questions.Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
+            var q = await ContentQuestions(db).Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
             if (q is null) return Results.NotFound();
             q.Status = "draft"; q.ApprovedBy = null; q.ApprovedAt = null;
             db.Log(who, "Approval withdrawn", null, "question", q.Id); await db.SaveChangesAsync();
@@ -329,7 +440,7 @@ public static class AdminEndpoints
 
         content.MapPost("/questions/{id:int}/regenerate", async (int id, GenIn b, PortalDb db, AiDrafter ai, ClaimsPrincipal who) =>
         {
-            var q = await db.Questions.Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
+            var q = await ContentQuestions(db).Include(x => x.Texts).FirstOrDefaultAsync(x => x.Id == id);
             var z = q is null ? null : await db.Quizzes.AsNoTracking().FirstOrDefaultAsync(x => x.Id == q.QuizId);
             var r = z?.FamilyId is int f ? await db.Resources.AsNoTracking().FirstOrDefaultAsync(x => x.Id == f) : null;
             if (q is null || r is null) return Results.NotFound();
@@ -346,7 +457,7 @@ public static class AdminEndpoints
 
         content.MapDelete("/questions/{id:int}", async (int id, PortalDb db, ClaimsPrincipal who) =>
         {
-            var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == id);
+            var q = await ContentQuestions(db).FirstOrDefaultAsync(x => x.Id == id);
             if (q is null) return Results.NotFound();
             db.Questions.Remove(q); db.Log(who, "Question removed", null, "question", id); await db.SaveChangesAsync();
             return Results.NoContent();
@@ -364,9 +475,23 @@ public static class AdminEndpoints
             return Results.Ok(new { published = z.Published });
         });
 
-        content.MapGet("/bank", async (PortalDb db) => await db.Questions.AsNoTracking().Where(q => q.Status == "approved")
-            .Join(db.Quizzes, q => q.QuizId, z => z.Id, (q, z) => new { q, z }).OrderBy(x => x.z.Purpose).ThenBy(x => x.q.Id).Take(500)
-            .Select(x => new { q = x.q.Texts.Where(t => t.Language == "en").Select(t => t.Text).FirstOrDefault(), purpose = x.z.Purpose, usedIn = x.z.Purpose == "assessment" ? "AI literacy check (" + x.z.Version + ")" : db.Resources.Where(r => r.Id == x.z.FamilyId).Select(r => r.Title).FirstOrDefault(), languages = x.q.Texts.Count }).ToListAsync());
+        content.MapGet("/bank", async (PortalDb db) => await (
+            from question in db.Questions.AsNoTracking()
+            join quiz in db.Quizzes on question.QuizId equals quiz.Id
+            where question.Status == "approved" && (quiz.Purpose == "content" || quiz.Published)
+            let resource = db.Resources.Where(r => r.FamilyId == quiz.FamilyId)
+                .OrderBy(r => r.Status == Status.Archived).ThenBy(r => r.Id).FirstOrDefault()
+            where quiz.Purpose == "assessment" || resource != null
+            orderby quiz.Purpose, question.Id
+            select new
+            {
+                question.Id,
+                q = question.Texts.Where(t => t.Language == "en").Select(t => t.Text).FirstOrDefault(),
+                purpose = quiz.Purpose,
+                usedIn = quiz.Purpose == "assessment" ? "AI literacy check (" + quiz.Version + ")" : resource!.Title,
+                resourceId = quiz.Purpose == "content" ? (int?)resource!.Id : null,
+                languages = question.Texts.Count
+            }).Take(500).ToListAsync());
 
         // ---------- Module 07: institutional requests ----------
         content.MapGet("/requests", async (PortalDb db) => await db.Requests.AsNoTracking().OrderByDescending(r => r.At).Take(200)
@@ -392,9 +517,9 @@ public static class AdminEndpoints
             var learners = db.Users.AsNoTracking().Where(u => u.Role == Roles.Learner);
             var segLists = await learners.Select(u => u.Segments).ToListAsync();
             var segs = segLists.SelectMany(l => l.Count == 0 ? ["Not supplied"] : l).GroupBy(x => x).ToDictionary(x => x.Key, x => x.Count());
-            var att = await db.Attempts.AsNoTracking().Where(a => a.Purpose == "assessment").OrderBy(a => a.At).Select(a => new { a.UserId, a.Percent, a.Band, a.At }).ToListAsync();
+            var att = await db.Attempts.AsNoTracking().Where(a => a.Purpose == "assessment").OrderBy(a => a.At).Select(a => new { a.UserId, a.Percent, a.Band, a.At, a.Version }).ToListAsync();
             var perUser = att.GroupBy(a => a.UserId).Select(x => x.ToList()).ToList();
-            var both = perUser.Where(x => x.Count > 1).ToList();
+            var both = perUser.Select(attempts => attempts.Where(a => a.Version == attempts[0].Version).ToList()).Where(attempts => attempts.Count > 1).ToList();
             int? Avg(IEnumerable<int> v) { var l = v.ToList(); return l.Count == 0 ? null : (int)Math.Round(l.Average()); }
             var levelCounts = perUser.GroupBy(x => x[^1].Band ?? "?").ToDictionary(x => x.Key, x => x.Count());
             var notAssessed = await learners.CountAsync() - perUser.Count;

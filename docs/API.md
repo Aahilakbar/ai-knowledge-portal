@@ -55,11 +55,13 @@ Role needed: **C** content or super admin, **R** any staff role, **S** super adm
 | C | POST | `/admin/resources/fetch-images` | Finds preview images for every resource that has a link and no image |
 | C | GET / POST / PUT | `/admin/paths`, `/admin/paths/{id}` | Learning paths |
 | C | GET | `/admin/quiz/{resourceId}` | Quiz with all questions and translations |
+| C | POST | `/admin/quiz/{resourceId}/questions` | Add a manual draft with question type, wording, options, zero-based answer and explanation |
 | C | POST | `/admin/quiz/{resourceId}/generate` | Draft questions from source text |
 | C | PUT / DELETE | `/admin/questions/{id}` | Edit or remove a question |
 | C | POST | `/admin/questions/{id}/approve`, `/unapprove`, `/regenerate` | Human approval workflow |
 | C | POST | `/admin/quiz/{resourceId}/publish` | `{ published }` |
 | C | GET | `/admin/bank` | Approved question bank |
+| C | GET / PUT | `/admin/assessment` | Read or publish the literacy assessment. Submit the current version and complete questions in English, Urdu and Gujarati. Earlier versions remain available for attempts already started. |
 | C | GET / PUT | `/admin/requests`, `/admin/requests/{id}` | Institutional requests |
 | R | GET | `/admin/analytics?days=`, `/admin/analytics.csv?days=` | Aggregate reports and CSV export |
 | S | GET / POST / PUT | `/admin/staff`, `/admin/staff/{id}` | Staff accounts |

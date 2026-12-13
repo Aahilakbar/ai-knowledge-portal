@@ -1,7 +1,6 @@
 // Public and learner journeys (BRD modules 01–07). Staff screens live in admin.js.
 import { $, esc, fdate, opts, state, t, api, toast, card, bars, applyLang, LANGS, AUD, LVL, DURS, isStaff, isLearner } from './core.js';
 import { icon, cover, audienceCover, pathCover, heroScene, AUD_ICON } from './icons.js';
-import { adminView, adminActions, adminForms, adminChanges, adminInputs } from './admin.js';
 
 const COUNTRIES = ['Pakistan', 'Afghanistan', 'Bangladesh', 'Canada', 'France', 'India', 'Kenya', 'Portugal', 'Tajikistan', 'Tanzania', 'Uganda', 'United Arab Emirates', 'United Kingdom', 'United States', 'Other'];
 const unk = v => v ? esc(v) : `<span class="unk">${t('unk')}</span>`;
@@ -35,7 +34,7 @@ const curLevel = () => attempts().slice(-1)[0]?.band || state.me?.level || '';
 async function vHome() {
   const d = await api('/home');
   const gs = state.me
-    ? `<div class="panel form"><h2>${t('welcome')}, ${firstName()}</h2>${isStaff() ? `<a class="btn" href="#admin">${t('staffArea')}</a>` : `<a class="btn" href="#learn">${t('learn')}</a><a class="btn ghost" href="#assess">${t('aT')}</a>`}</div>`
+    ? `<div class="panel form"><h2>${t('welcome')}, ${firstName()}</h2>${isStaff() ? `<a class="btn" href="/admin">Admin Portal</a>` : `<a class="btn" href="#learn">${t('learn')}</a><a class="btn ghost" href="#assess">${t('aT')}</a>`}</div>`
     : pending && !pending.login
       ? `<form class="panel form" data-f="verify"><h2>${t('vT')}</h2><p class="note info">${pending.devCode ? `${t('devCode')} <b>${esc(pending.devCode)}</b>` : t('sentCode')}</p><label>${t('code')}<input id="vcode" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>${state.flash ? `<p class="note bad">${esc(state.flash)}</p>` : ''}<button class="btn">${t('verify')}</button></form>`
       : `<form class="panel form" data-f="register"><div><h2>${t('gs')}</h2><p class="sub">${t('gsd')}</p></div>
@@ -128,7 +127,7 @@ async function vAssess() {
 }
 
 async function vLearn() {
-  if (isStaff()) return adminView();
+  if (isStaff()) { location.replace('/admin'); return ''; }
   const d = isLearner() ? await loadDash() : null, la = attempts().slice(-1)[0];
   const recs = d ? d.recs : await api(`/recommendations?lang=${state.lang}${curLevel() ? '&level=' + curLevel() : ''}`);
   const sv = [...state.saved.values()], ip = d ? d.progress : [], qa = d ? d.quizzes : [];
@@ -144,7 +143,7 @@ async function vLearn() {
 
 async function vAccount() {
   const u = state.me; if (!u) return vSignin();
-  if (isStaff()) return `<main class="wrap"><section><h1>${esc(u.name)}</h1><p class="sub">${esc(u.email)} · ${esc(u.role)}</p><div class="row"><a class="btn" href="#admin">${t('staffArea')}</a><button class="btn ghost" data-a="signout">${t('out')}</button></div></section></main>`;
+  if (isStaff()) return `<main class="wrap"><section><h1>${esc(u.name)}</h1><p class="sub">${esc(u.email)} · ${esc(u.role)}</p><div class="row"><a class="btn" href="/admin">Admin Portal</a><button class="btn ghost" data-a="signout">${t('out')}</button></div></section></main>`;
   const cb = (name, list, cur, lab) => `<fieldset><legend>${lab}</legend><div class="row">${list.map(([v, l]) => `<label class="opt"><input type="checkbox" name="${name}" id="${name}_${esc(v).replace(/\W/g, '')}" value="${esc(v)}"${cur.includes(v) ? ' checked' : ''}><span>${esc(l)}</span></label>`).join('')}</div></fieldset>`;
   return `<main class="wrap"><section><h1>${t('profile')}</h1>${state.flash === 'saved' ? `<p class="note ok">${t('savedp')}</p>` : ''}<form class="stack" data-f="profile" style="max-width:720px">
   <label>${t('name')}<input id="pname" name="name" value="${esc(u.name)}" maxlength="120" required></label><label>${t('email')}<input id="pemail" value="${esc(u.email)}" disabled></label>
@@ -161,8 +160,7 @@ async function vAccount() {
 async function vSignin() {
   if (state.me) return vAccount();
   const step2 = pending?.login;
-  return `<main class="wrap"><div class="two"><form class="panel form" data-f="signin"><h2>${t('signin')}</h2>${step2 ? `<p class="note info">${pending.devCode ? `${t('devCode')} <b>${esc(pending.devCode)}</b>` : t('sentCode')}</p><label>${t('code')}<input id="scode" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>` : `<label>${t('email')}<input id="semail" name="email" type="email" autocomplete="email" required></label>`}${state.flash && state.flash !== 'staff' ? `<p class="note bad">${esc(state.flash)}</p>` : ''}<button class="btn">${step2 ? t('verify') : t('cont')}</button></form>
-  <form class="panel form" data-f="staffLogin"><h2>${t('staffSignin')}</h2><label>${t('email')}<input id="st_email" name="email" type="email" autocomplete="username" required></label><label>${t('password')}<input id="st_pw" name="password" type="password" autocomplete="current-password" required></label>${state.staffErr ? `<p class="note bad">${esc(state.staffErr)}</p>` : ''}<button class="btn ghost">${t('signin')}</button></form></div></main>`;
+  return `<main class="wrap"><div class="two"><form class="panel form" data-f="signin"><h2>${t('signin')}</h2>${step2 ? `<p class="note info">${pending.devCode ? `${t('devCode')} <b>${esc(pending.devCode)}</b>` : t('sentCode')}</p><label>${t('code')}<input id="scode" name="code" inputmode="numeric" autocomplete="one-time-code" required></label>` : `<label>${t('email')}<input id="semail" name="email" type="email" autocomplete="email" required></label>`}${state.flash ? `<p class="note bad">${esc(state.flash)}</p>` : ''}<button class="btn">${step2 ? t('verify') : t('cont')}</button></form></div></main>`;
 }
 
 async function vInst() {
@@ -191,11 +189,13 @@ const actions = {
   },
   async quizStart(v) { QV = { rid: +v, paper: (await api(`/resources/${v}/quiz?lang=${state.lang}`)).questions }; },
   quizClose() { QV = null; },
-  async assessStart() { AS = { paper: (await api('/assessment?lang=' + state.lang)).questions }; },
+  async assessStart() {
+    const { questions, version } = await api('/assessment?lang=' + state.lang);
+    AS = { paper: questions, version };
+  },
   assessReset() { AS = null; },
   async signout() { await api('/auth/logout', { method: 'POST' }); await loadSession(); location.hash = 'home'; },
   async delReq() { await api('/me/deletion-request', { method: 'POST' }); await loadSession(); },
-  ...adminActions,
 };
 
 const forms = {
@@ -214,12 +214,6 @@ const forms = {
     const d = await api('/auth/login', { method: 'POST', body: { email } });
     pending = { email, devCode: d.devCode, login: true };
   },
-  async staffLogin(fd) {
-    state.staffErr = '';
-    try { await api('/auth/staff-login', { method: 'POST', body: { email: fd.get('email'), password: fd.get('password') } }); }
-    catch (e) { state.staffErr = e.message; return; }
-    await loadSession(); location.hash = 'admin';
-  },
   async profile(fd) {
     await api('/me', { method: 'PUT', body: { name: fd.get('name'), country: fd.get('country'), age: fd.get('age'), bg: fd.get('bg'), segments: fd.getAll('segments'), interests: fd.getAll('interests'), level: fd.get('level'), lang: fd.get('lang'), consent: fd.has('consent') } });
     state.lang = fd.get('lang'); applyLang(); await loadSession(); state.flash = 'saved';
@@ -233,7 +227,7 @@ const forms = {
     scrollTo(0, 0);
   },
   async assess(fd) {
-    const result = await api('/assessment/submit', { method: 'POST', body: { lang: state.lang, answers: answers(fd, 'a', AS.paper.length) } });
+    const result = await api('/assessment/submit', { method: 'POST', body: { lang: state.lang, answers: answers(fd, 'a', AS.paper.length), version: AS.version } });
     if (result.stored) await loadDash(); else state.guestAttempts.push({ at: new Date().toISOString(), pct: result.pct, band: result.band });
     AS = { result }; scrollTo(0, 0);
   },
@@ -241,7 +235,6 @@ const forms = {
     const d = await api('/requests', { method: 'POST', body: { org: fd.get('org'), purpose: fd.get('purpose'), reply: fd.get('reply') } });
     state.flash = d.reference;
   },
-  ...adminForms,
 };
 
 const changes = {
@@ -253,26 +246,25 @@ const changes = {
     if (el.value) state.progress[id] = el.value; else delete state.progress[id];
     return false;
   },
-  ...adminChanges,
 };
 
 let searchTimer;
 const inputs = {
   search(el) { F.q = el.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => { libPage = 1; loadLib(); }, 300); },
-  ...adminInputs,
 };
 
 /* ---------- routing and wiring ---------- */
-const VIEWS = { home: vHome, library: vLibrary, paths: vPaths, path: vPath, res: vRes, assess: vAssess, learn: vLearn, account: vAccount, signin: vSignin, institutions: vInst, about: vAbout, admin: adminView };
+const VIEWS = { home: vHome, library: vLibrary, paths: vPaths, path: vPath, res: vRes, assess: vAssess, learn: vLearn, account: vAccount, signin: vSignin, institutions: vInst, about: vAbout };
 let lastHash = null, renderSeq = 0;
 
 export async function render() {
   const h = location.hash.slice(1) || 'home', dash_ = h.indexOf('-'), base = dash_ > 0 ? h.slice(0, dash_) : h, arg = dash_ > 0 ? h.slice(dash_ + 1) : '';
+  if (base === 'admin') { location.replace('/admin'); return; }
   const seq = ++renderSeq, fresh = h !== lastHash;
   if (fresh) { if (base !== 'res') QV = null; if (!['home', 'signin'].includes(base)) pending = null; }
   $('#nav').innerHTML = [['home', 'home'], ['library', 'library'], ['paths', 'paths'], ['assess', 'assess'], ['institutions', 'inst'], ['learn', 'learn']]
     .filter(([k]) => !(isStaff() && k === 'learn'))
-    .map(([k, l]) => `<a href="#${k}"${base === k ? ' aria-current="page"' : ''}>${t(l)}</a>`).join('') + (isStaff() ? `<a href="#admin"${base === 'admin' ? ' aria-current="page"' : ''}>${t('staffArea')}</a>` : '');
+    .map(([k, l]) => `<a href="#${k}"${base === k ? ' aria-current="page"' : ''}>${t(l)}</a>`).join('') + (isStaff() ? `<a href="/admin">Admin Portal</a>` : '');
   $('#acct').innerHTML = state.me ? `<a class="btn ghost sm" href="#account">${firstName()}</a>` : `<a class="btn ghost sm" href="#signin">${t('signin')}</a>`;
   let html;
   try { html = await (VIEWS[base] || vHome)(arg); }

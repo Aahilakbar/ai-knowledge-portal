@@ -4,25 +4,37 @@ import { T } from './i18n.js';
 import { icon } from './icons.js';
 
 const ROLE = { content: 'Content administrator', super: 'Super administrator', coordinator: 'Reporting coordinator' };
-const PERM = { content: ['dash', 'content', 'edit', 'paths', 'quiz', 'requests', 'analytics'], super: ['dash', 'content', 'edit', 'paths', 'quiz', 'requests', 'analytics', 'users', 'settings'], coordinator: ['analytics'] };
-const TABS = [['dash', 'Dashboard', 'home'], ['content', 'Content library', 'file'], ['edit', 'Add content', 'plus'], ['paths', 'Learning paths', 'layers'], ['quiz', 'Quiz studio', 'quiz'], ['requests', 'Requests', 'inbox'], ['analytics', 'Analytics', 'chart'], ['users', 'Users & audit', 'users'], ['settings', 'Settings', 'gear']];
+const PERM = { content: ['dash', 'content', 'edit', 'paths', 'quiz', 'assessment', 'requests', 'analytics'], super: ['dash', 'content', 'edit', 'paths', 'quiz', 'assessment', 'requests', 'analytics', 'users', 'settings'], coordinator: ['analytics'] };
+const TABS = [['dash', 'Dashboard', 'home'], ['content', 'Courses & content', 'file'], ['edit', 'Add content', 'plus'], ['paths', 'Learning paths', 'layers'], ['quiz', 'Quizzes & questions', 'quiz'], ['assessment', 'AI Literacy Check', 'check'], ['requests', 'Requests', 'inbox'], ['analytics', 'Analytics', 'chart'], ['users', 'Users & audit', 'users'], ['settings', 'Settings', 'gear']];
+const QUESTION_TYPES = [['mc', 'Multiple choice'], ['tf', 'True / false'], ['scenario', 'Scenario']];
+const DOMAINS = [['c', 'AI concepts'], ['p', 'Practical use'], ['s', 'Safety and responsible use']];
+const optionLines = value => String(value ?? '').split('\n').map(s => s.trim()).filter(Boolean);
 const en = k => T.en[k] || k;
 const labelKeys = (o, f) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [f(k), v]));
 
 let tab = 'dash', ED = null, edHist = [], edErr = '', PE = null, CF = '', AR = 0, busy = '', all = null;
 let QS = { rid: 0, notes: '', tstat: 'text', visual: false, n: 4, diff: 'beg', types: ['mc', 'tf'], langs: [] }, qErr = '';
+let bankEditTarget = null;
 const can = k => isStaff() && PERM[state.me.role].includes(k);
 const allResources = async force => (all && !force) ? all : (all = (await api('/admin/resources?pageSize=200')).items);
 
 export async function adminView() {
-  if (!isStaff()) {
-    // The server is the authority: asking it records the refused attempt in the audit log (UAT-11).
-    await api('/admin/summary').catch(() => { });
-    return `<main class="wrap"><p class="note bad">You are not authorised to open the staff area. The attempt was recorded.</p><p><a href="#signin">Staff sign-in</a></p></main>`;
-  }
   if (!can(tab)) tab = PERM[state.me.role][0];
-  const body = await ({ dash: aDash, content: aContent, edit: aEdit, paths: aPaths, quiz: aQuiz, requests: aRequests, analytics: aAnalytics, users: aUsers, settings: aSettings })[tab]();
-  return `<main class="wrap"><div class="head"><h1>Staff area</h1><span class="sub">${esc(state.me.name)} · ${ROLE[state.me.role]}</span></div><div class="admin"><div class="rail">${TABS.filter(x => can(x[0])).map(([k, l, ic]) => `<button data-a="tab" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}>${icon(ic, 18)}${l}</button>`).join('')}</div><div class="stack">${body}</div></div></main>`;
+  const body = await ({ dash: aDash, content: aContent, edit: aEdit, paths: aPaths, quiz: aQuiz, assessment: aAssessment, requests: aRequests, analytics: aAnalytics, users: aUsers, settings: aSettings })[tab]();
+  return `<main class="wrap"><div class="head"><h1>Admin Portal</h1><span class="sub">${esc(state.me.name)} · ${ROLE[state.me.role]}</span></div><div class="admin"><nav class="rail" aria-label="Admin sections">${TABS.filter(x => can(x[0])).map(([k, l, ic]) => `<button data-a="tab" data-v="${k}"${tab === k ? ' aria-current="page"' : ''}>${icon(ic, 18)}${l}</button>`).join('')}</nav><div class="stack">${body}</div></div></main>`;
+}
+
+export function focusQuestionEditor() {
+  if (!bankEditTarget) return;
+  const { id, assessment } = bankEditTarget;
+  bankEditTarget = null;
+  const editor = $(assessment ? `[data-assessment-id="${id}"]` : `[data-qid="${id}"]`);
+  if (!editor) { toast('This question has changed. Open the Question Bank again.', 'bad'); return; }
+  const english = assessment ? $('details[data-language="en"]', editor) : null;
+  if (english) english.open = true;
+  const question = english ? $('[data-key="q"]', english) : $('[data-k="q"]', editor);
+  question.focus({ preventScroll: true });
+  question.scrollIntoView({ block: 'center' });
 }
 
 async function aDash() {
@@ -88,16 +100,33 @@ const qCard = q => `<fieldset data-qid="${q.id}"><legend>${statusPill(q.status)}
   <div class="row"><button class="btn sm ghost" data-a="qSave" data-v="${q.id}">Save edits</button>${q.status === 'approved' ? `<button class="btn sm ghost" data-a="qUnapprove" data-v="${q.id}">Withdraw approval</button>` : `<button class="btn sm" data-a="qApprove" data-v="${q.id}">Save and approve</button>`}<button class="btn sm ghost" data-a="qRegen" data-v="${q.id}"${busy ? ' disabled' : ''}>Regenerate</button><button class="btn sm danger" data-a="qRemove" data-v="${q.id}">Remove</button></div></div></fieldset>`;
 function readQ(id) {
   const box = $(`[data-qid="${id}"]`), val = (root, k) => root.querySelector(`:scope > .stack > label > [data-k="${k}"], :scope > .stack > .filters [data-k="${k}"], :scope > .stack > .chk > [data-k="${k}"]`);
-  const lines = el => el.value.split('\n').map(s => s.trim()).filter(Boolean);
+  const lines = el => optionLines(el.value);
   const a = val(box, 'ans').value, tr = {};
   box.querySelectorAll('details[data-l]').forEach(dt => { tr[dt.dataset.l] = { q: val(dt, 'q').value, opts: lines(val(dt, 'opts')), expl: val(dt, 'expl').value, ok: val(dt, 'ok').checked }; });
   return { q: val(box, 'q').value, opts: lines(val(box, 'opts')), ans: a ? +a - 1 : null, expl: val(box, 'expl').value, ref: val(box, 'ref').value, verified: val(box, 'verified').checked, tr };
 }
 const genBody = () => ({ notes: QS.notes, tstat: QS.tstat, visual: QS.visual, n: Math.max(1, Math.min(10, +QS.n || 4)), diff: en(QS.diff), types: QS.types, langs: QS.langs });
+const manualQuestion = () => `<details class="panel question-draft"><summary>Add question</summary>
+  <form class="stack" data-f="manualQuestion">
+    <label>Question type<select name="type">${opts(QUESTION_TYPES, 'mc')}</select></label>
+    <label>Question<textarea name="q" required></textarea></label>
+    <label>Options (one per line)<textarea name="opts" required></textarea></label>
+    <div class="filters"><label>Correct option number<input name="answer" type="number" min="1" step="1" required></label>
+    <label>Source reference<input name="ref" maxlength="200" placeholder="Page, section or timestamp"></label></div>
+    <label>Explanation<textarea name="expl" required></textarea></label>
+    <div class="row"><button class="btn">Save as draft</button></div>
+  </form></details>`;
 async function aQuiz() {
-  const list = await allResources(), r = QS.rid ? list.find(x => x.id === QS.rid) : null, z = r ? await api('/admin/quiz/' + r.id) : null, bank = await api('/admin/bank');
-  return `<h2>Quiz studio</h2><p class="note info">AI drafts are never shown to learners until a person approves each question.${state.cfg.aiModel ? '' : ' No AI model is configured on this server, so drafts come from a simple rule-based generator.'}</p>
-  <div class="panel stack"><label>Resource<select id="qs_rid" data-c="qsRid">${opts(list.filter(x => x.status !== 'archived').map(x => [x.id, `${x.title} (${x.lang.toUpperCase()})`]), QS.rid || '', 'Choose a resource')}</select></label>
+  const list = await allResources();
+  let r = QS.rid ? list.find(x => x.id === QS.rid) : null;
+  if (QS.rid && !r) r = (await api(`/admin/resources/${QS.rid}`)).resource;
+  const choices = list.filter(x => x.status !== 'archived' || x.id === QS.rid);
+  if (r && !choices.some(x => x.id === r.id)) choices.unshift(r);
+  const [z, bank] = await Promise.all([r ? api(`/admin/quiz/${r.id}`) : null, api('/admin/bank')]);
+  return `<h2>Quizzes &amp; questions</h2>
+  <label>Resource<select id="qs_rid" data-c="qsRid">${opts(choices.map(x => [x.id, `${x.title} (${x.lang.toUpperCase()})`]), QS.rid || '', 'Choose a resource')}</select></label>
+  ${r ? manualQuestion() : ''}
+  <div class="panel stack"><p class="hint">Only approved questions appear in a published quiz.</p>
   ${r ? `<label>Source text, transcript or notes (use [mm:ss] marks for video timestamps)${z.hasBody ? ' — leave empty to use the content text stored for this resource' : ''}<textarea id="qs_notes" data-i="qsNotes" style="min-height:120px">${esc(QS.notes)}</textarea></label>
   <div class="filters"><label>Transcript / text status<select id="qs_tstat" data-c="qs" data-k="tstat">${opts([['text', 'Text or captions available'], ['stt', 'Transcribed by speech-to-text'], ['none', 'Unsupported: no text obtained']], QS.tstat)}</select></label><label>Questions<input id="qs_n" type="number" min="1" max="10" value="${QS.n}" data-c="qs" data-k="n"></label><label>Difficulty<select id="qs_diff" data-c="qs" data-k="diff">${opts(LVL.map(l => [l, en(l)]), QS.diff)}</select></label></div>
   <div class="row">${[['mc', 'Multiple choice'], ['tf', 'True / false'], ['scenario', 'Scenario']].map(([v, l]) => `<label class="opt"><input type="checkbox" id="qs_t_${v}" data-c="qsArr" data-k="types" value="${v}"${QS.types.includes(v) ? ' checked' : ''}><span>${l}</span></label>`).join('')}<span class="sub">Also draft in:</span>${['ur', 'gu'].map(l => `<label class="opt"><input type="checkbox" id="qs_l_${l}" data-c="qsArr" data-k="langs" value="${l}"${QS.langs.includes(l) ? ' checked' : ''}><span>${LANGS[l]}</span></label>`).join('')}</div>
@@ -105,7 +134,34 @@ async function aQuiz() {
   ${QS.visual ? '<p class="note">Text-only analysis may miss what is shown on screen. Add source notes about the visuals or review them yourself.</p>' : ''}${QS.tstat === 'none' ? '<p class="note">No text was obtained, so drafts will rest on catalogue details only and will be flagged as weak evidence.</p>' : ''}
   ${qErr ? `<p class="note bad">${esc(qErr)}</p>` : ''}<div class="row"><button class="btn" data-a="qGen"${busy ? ' disabled' : ''}>${busy === 'gen' ? 'Generating…' : 'Generate draft questions'}</button>${z.questions.length ? `<button class="btn ghost" data-a="qPublish" data-v="${z.published ? 0 : 1}">${z.published ? 'Unpublish quiz' : 'Publish approved questions'}</button><span class="pill ${z.published ? 'ok' : 'warn'}">${z.published ? 'Quiz is live' : 'Quiz not published'}</span>` : ''}</div>` : ''}</div>
   ${z ? z.questions.map(qCard).join('') : ''}
-  <details><summary>Question bank (${bank.length} approved)</summary><div class="scroll"><table><tr><th>Question</th><th>Used in</th><th>Purpose</th><th>Languages</th></tr>${bank.map(b => `<tr><td>${esc(b.q)}</td><td>${esc(b.usedIn || '')}</td><td>${b.purpose === 'assessment' ? 'Literacy assessment' : 'Content quiz'}</td><td>${b.languages}</td></tr>`).join('')}</table></div></details>`;
+  <details><summary>Question bank (${bank.length} approved)</summary><div class="scroll"><table><tr><th>Question</th><th>Used in</th><th>Purpose</th><th>Languages</th><th scope="col">Actions</th></tr>${bank.map(b => `<tr><td>${esc(b.q)}</td><td>${esc(b.usedIn || '')}</td><td>${b.purpose === 'assessment' ? 'Literacy assessment' : 'Content quiz'}</td><td>${b.languages}</td><td><button class="btn sm ghost" type="button" data-a="bankEdit" data-v="${b.id}" data-resource="${b.resourceId ?? ''}" aria-label="Edit: ${esc(b.q)}">Edit</button></td></tr>`).join('')}</table></div></details>`;
+}
+
+const assessmentQuestion = (question = {}) => `<fieldset class="assessment-question" data-assessment-question data-assessment-id="${question.id ?? ''}">
+  <legend>Question</legend><div class="stack">
+    <div class="filters"><label>Domain<select data-key="domain">${opts(DOMAINS, question.domain || 'c')}</select></label>
+    <label>Type<select data-key="type">${opts(QUESTION_TYPES, question.type || 'mc')}</select></label>
+    <label>Correct option number<input data-key="answer" type="number" min="1" step="1" value="${question.ans == null ? '' : question.ans + 1}" required></label></div>
+    ${Object.entries(LANGS).map(([lang, label]) => {
+      const item = question.texts?.[lang];
+      return `<details data-language="${lang}"><summary>${esc(label)}</summary><div class="stack" lang="${lang}" dir="${lang === 'ur' ? 'rtl' : 'ltr'}">
+        <label>Question<textarea data-key="q">${esc(item?.q)}</textarea></label>
+        <label>Options (one per line)<textarea data-key="opts">${esc(item?.opts?.join('\n'))}</textarea></label>
+        <label>Explanation<textarea data-key="expl">${esc(item?.expl)}</textarea></label>
+      </div></details>`;
+    }).join('')}
+    <div class="row"><button type="button" class="btn sm danger" data-a="assessmentRemove">Remove from this version</button></div>
+  </div></fieldset>`;
+
+async function aAssessment() {
+  const { version, questions } = await api('/admin/assessment');
+  return `<h2>AI Literacy Check</h2>
+    <form class="stack" data-f="assessment">
+      <input name="version" type="hidden" value="${esc(version)}">
+      <p class="note info">Review the English, Urdu and Gujarati versions before publishing. Keep the options in the same order across languages.</p>
+      <div class="stack" id="assessment-questions">${questions.map(question => assessmentQuestion(question)).join('')}</div>
+      <div class="row"><button type="button" class="btn ghost" data-a="assessmentAdd">Add question</button><button class="btn">Publish assessment</button></div>
+    </form>`;
 }
 
 async function aRequests() {
@@ -121,7 +177,7 @@ async function aAnalytics() {
   <div class="two"><div class="panel stack"><h3>Views by topic</h3>${bars(m.byTopic)}</div><div class="panel stack"><h3>Views by content language</h3>${bars(labelKeys(m.byLanguage, k => LANGS[k] || k))}</div></div>
   <div class="two"><div class="panel stack"><h3>Views by content level</h3>${bars(labelKeys(m.byLevel, en))}</div><div class="panel stack"><h3>Learners by audience segment</h3>${bars(labelKeys(m.bySegment, k => T.en['a_' + k] || k))}${src('voluntary profile answers; unanswered stays “Not supplied”.')}</div></div>
   <div class="two"><div class="panel stack"><h3>Learners by country</h3>${bars(m.byCountry)}${src('country chosen by the learner.')}</div><div class="panel stack"><h3>Learners by literacy level</h3>${bars(labelKeys(m.byLiteracy, en))}</div></div>
-  <div class="panel stack"><h3>Literacy results <span class="pill ok">measured improvement</span></h3><div class="tiles"><div class="tile"><b>${pc(L.baselineAvg)}</b><small>Average baseline (n=${L.baselineN})</small></div><div class="tile"><b>${pc(L.followAvg)}</b><small>Average latest follow-up (n=${L.followN})</small></div><div class="tile"><b>${pts(L.change)}</b><small>Average change, learners with both (n=${L.followN})</small></div></div>${src(`standardised literacy check, ${esc(m.assessVersion)}, all time. Kept separate from content quizzes.`)}</div>
+  <div class="panel stack"><h3>Literacy results</h3><div class="tiles"><div class="tile"><b>${pc(L.baselineAvg)}</b><small>Average baseline (n=${L.baselineN})</small></div><div class="tile"><b>${pc(L.followAvg)}</b><small>Average latest follow-up (n=${L.followN})</small></div><div class="tile"><b>${pts(L.change)}</b><small>Average change, learners with both (n=${L.followN})</small></div></div>${src('Literacy check attempts, all time. Follow-up comparisons use the same version as the learner’s baseline.')}</div>
   <div class="two"><div class="panel stack"><h3>Content quizzes <span class="pill">comprehension</span></h3><div class="tiles"><div class="tile"><b>${m.quiz.attempts}</b><small>Attempts by registered learners</small></div><div class="tile"><b>${pc(m.quiz.avg)}</b><small>Average score</small></div></div>${src('quiz attempts. Not a literacy measure.')}</div>
   <div class="panel stack"><h3>Feedback <span class="pill warn">self-reported</span></h3><div class="tiles"><div class="tile"><b>${m.feedback.avg ?? '—'}</b><small>Average rating of 5 (n=${m.feedback.n})</small></div></div>${m.feedback.lowest.length ? `<p class="sub">Lowest rated:</p>${m.feedback.lowest.map(x => `<p>${esc(x.title)} · ${x.avg.toFixed(1)} (n=${x.n})</p>`).join('')}` : ''}${src('optional ratings; may reflect who chooses to respond.')}</div></div>
   <div class="panel stack"><h3>Review backlog</h3>${m.stale.length ? m.stale.map(r => `<p>${esc(r.title)} · due ${fdate(r.due)}</p>`).join('') : '<p class="sub">No resources are past their review date.</p>'}<p class="sub">Drafts awaiting review: ${m.awaitingReview}</p></div>`;
@@ -147,6 +203,12 @@ async function aSettings() {
 /* ---------- handlers ---------- */
 export const adminActions = {
   tab(v) { tab = v; ED = null; PE = null; edErr = ''; qErr = ''; },
+  bankEdit(id, el) {
+    const resourceId = Number(el.dataset.resource);
+    bankEditTarget = { id: Number(id), assessment: !resourceId };
+    tab = resourceId ? 'quiz' : 'assessment';
+    if (resourceId && QS.rid !== resourceId) { QS.rid = resourceId; QS.notes = ''; qErr = ''; }
+  },
   newRes() { ED = null; edErr = ''; tab = 'edit'; },
   async editRes(v) { const d = await api('/admin/resources/' + v); ED = { ...d.resource, aiF: [], intake: d.resource.file ? 'upload' : d.resource.body && !d.resource.url ? 'native' : 'url' }; edHist = d.history; edErr = ''; tab = 'edit'; },
   async feat(v) { await api(`/admin/resources/${v}/feature`, { method: 'POST' }); all = null; },
@@ -179,6 +241,16 @@ export const adminActions = {
   pDel(v) { PE.items.splice(+v, 1); },
   pUp(v) { v = +v; if (v > 0) [PE.items[v - 1], PE.items[v]] = [PE.items[v], PE.items[v - 1]]; },
   pDown(v) { v = +v; if (v < PE.items.length - 1) [PE.items[v + 1], PE.items[v]] = [PE.items[v], PE.items[v + 1]]; },
+  assessmentAdd() {
+    const list = $('#assessment-questions');
+    list.insertAdjacentHTML('beforeend', assessmentQuestion());
+    list.lastElementChild.querySelector('select').focus();
+    return false;
+  },
+  assessmentRemove(v, el) {
+    el.closest('[data-assessment-question]').remove();
+    return false;
+  },
   async qGen() { busy = 'gen'; qErr = ''; try { const d = await api(`/admin/quiz/${QS.rid}/generate`, { method: 'POST', body: genBody() }); toast(`${d.added} draft question(s) added. ${d.generator}.`); } catch (e) { qErr = e.message; } finally { busy = ''; } },
   async qSave(v) { qErr = ''; try { await api('/admin/questions/' + v, { method: 'PUT', body: readQ(v) }); toast('Question saved.'); } catch (e) { qErr = e.message; } },
   async qApprove(v) { qErr = ''; try { await api('/admin/questions/' + v, { method: 'PUT', body: readQ(v) }); await api(`/admin/questions/${v}/approve`, { method: 'POST' }); toast('Question approved.'); } catch (e) { qErr = e.message; toast(e.message, 'bad'); } },
@@ -191,6 +263,22 @@ export const adminActions = {
 };
 
 export const adminForms = {
+  async manualQuestion(fd) {
+    const body = { type: fd.get('type'), q: fd.get('q'), opts: optionLines(fd.get('opts')), ans: +fd.get('answer') - 1, expl: fd.get('expl'), ref: fd.get('ref') };
+    await api(`/admin/quiz/${QS.rid}/questions`, { method: 'POST', body });
+    toast('Question saved as a draft. Review and approve it before publishing.');
+  },
+  async assessment(fd, form) {
+    const questions = [...form.querySelectorAll('[data-assessment-question]')].map(box => {
+      const value = (root, key) => root.querySelector(`[data-key="${key}"]`).value;
+      const texts = Object.fromEntries([...box.querySelectorAll('[data-language]')].map(section => [section.dataset.language, {
+        q: value(section, 'q'), opts: optionLines(value(section, 'opts')), expl: value(section, 'expl')
+      }]));
+      return { type: value(box, 'type'), domain: value(box, 'domain'), ans: +value(box, 'answer') - 1, texts };
+    });
+    await api('/admin/assessment', { method: 'PUT', body: { version: fd.get('version'), questions } });
+    toast('The updated literacy assessment is live.');
+  },
   async res(fd, f, sub) {
     readRes(f); const d = ED; edErr = '';
     const body = { title: d.title, sum: d.sum, body: d.body, url: d.url, file: d.file, fmt: d.fmt, topic: d.topic, lvl: d.lvl, lang: d.lang, len: d.len, org: d.org, owner: d.owner, aud: d.aud, tags: d.tags, due: d.due, fam: d.famSel || null, inst: d.inst, intake: d.intake, go: sub?.value || 'draft', board: d.board, img: d.img || null, imgUrl: d.imgUrl || null };

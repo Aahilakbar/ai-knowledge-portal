@@ -95,6 +95,8 @@ app.UseAuthorization();
 app.UseOutputCache();
 
 app.MapHealthChecks("/healthz");
+if (webRoot is not null && Directory.Exists(webRoot))
+    app.MapGet("/admin", () => Results.File(Path.Combine(webRoot, "admin", "index.html"), "text/html"));
 app.MapPublic();
 app.MapAuth();
 app.MapAdmin();
