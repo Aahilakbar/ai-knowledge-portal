@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Knowledge Portal</title>
+<meta name="description" content="Pakistan AI Knowledge &amp; Literacy Portal: curated AI learning in English, Urdu and Gujarati.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="btn sm" href="#app" style="position:absolute;left:-999px">Skip to content</a>
+<header class="top"><div class="wrap bar">
+  <a class="logo" href="#home"><b>AI</b><span>Knowledge Portal<small>Pakistan AI Task Force</small></span></a>
+  <nav class="main" id="nav" aria-label="Main"></nav>
+  <div class="tools">
+    <select id="lang" aria-label="Interface language"><option value="en">English</option><option value="ur">اردو</option><option value="gu">ગુજરાતી</option></select>
+    <span id="acct"></span>
+  </div>
+</div></header>
+<div id="app" tabindex="-1"><main class="wrap"><p class="spin">Loading…</p></main></div>
+<footer><div class="wrap row" style="justify-content:space-between"><span>Pakistan AI Knowledge &amp; Literacy Portal</span><span><a href="#about">About</a> · <a href="#signin">Staff sign-in</a></span></div></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

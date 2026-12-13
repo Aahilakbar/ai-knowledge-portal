@@ -1,0 +1,78 @@
+LB|AI and Data Analytics for Business Leaders|edX|Introductory (No prior experience required)|Professional Certificate|2 months (Self-paced, ~4–6 hours/week)|$502.20 (discounted from $558 USD)||YY|https://www.edx.org/certificates/professional-certificate/babsonx-ai-and-data-analytics-for-business-leaders
+UG|AI for Everyday Life (Coursera)|Coursera|General Public|Certificate|4 weeks|Free||YY|https://www.coursera.org/learn/ai-for-everyday-life
+UG|AI for Everyone (Coursera)|Coursera|General Public|Certificate|4 weeks|Free||YY|https://www.coursera.org/learn/ai-for-everyone
+LB|AI Foundations for Business Professionals (Coursera)|Coursera|Business Professionals|Certificate|4 courses|Free||YY|https://www.coursera.org/specializations/ai-foundations-business-professionals
+UG|AI Literacy Framework (OECD & EU)|OECD & EU|Primary & Secondary Education|||Free||YY|https://ailiteracyframework.org/wp-content/uploads/2025/05/AILitFramework_ReviewDraft.pdf
+UE|AIRL – Responsible AI Lead Certification|AIRL|Intermediate|Professional Certificate|Self-paced|Free (with paid certificate option)|Python, ML|YY|https://airl.ai/responsible-ai-lead-certification/
+LP|Anthropic AI Fluency|Anthropic|General Public||Short modules|Free||YY|https://www.anthropic.com/ai-fluency
+LB|Artificial Intelligence: Implications for Business Strategy (MIT Sloan)|MIT Sloan|Business Professionals|Certificate of Completion|6 weeks|$3,850||YY|https://executive.mit.edu/course/artificial-intelligence/a056g00000URaa3AAD.html
+UE|BCS – Essentials Certificate in AI|BCS|Professionals|Certification|Self-paced|Paid|ML, Python|YY|https://www.bcs.org/qualifications-and-certifications/certifications-for-professionals/artificial-intelligence-ai-certifications/bcs-essentials-certificate-in-artificial-intelligence/
+UE|BCS Essentials Certificate in Artificial Intelligence|edX|Professionals|Certification|Self-paced|Paid|AI governance|YY|https://www.edx.org/certificates/professional-certificate/harvardx-python-for-data-science-and-machine-learning
+LB|Certified AI Ethics & Governance Professional (Tonex)|Tonex|Professionals|Certification|3 days|Paid||YY|https://www.tonex.com/training-courses/certified-ai-ethics-and-governance-professional-caegp/
+UX|CertNexus – Certified Ethical Emerging Technologist|CertNexus|Intermediate|Professional Certificate|Self-paced|Free (with paid certificate option)|Python|YY|https://certnexus.com/certification/certified-ethical-emerging-technologist-ceet/
+LI|ChatGPT Prompt Engineering for Developers (DeepLearning.AI)|DeepLearning.AI|Developers|Certificate|1 hour|Free|Python|YY|https://www.deeplearning.ai/short-courses/chatgpt-prompt-engineering-for-developers/
+LP|Claude for You (Anthropic)|Anthropic|General Public||Short modules|Free||YY|https://www.anthropic.com/learn/claude-for-you
+LD|Code.org Artificial Intelligence Foundations|Code.org|Elementary to High School||Modular|Free||YY|https://code.org/en-US/curriculum/artificial-intelligence-foundations
+UE|Coursera – AI Engineering (IBM)|Coursera|Associate Level|Certification|Self-paced|Free|Python, ML|YY|https://www.coursera.org/professional-certificates/ai-engineering
+LB|Coursera – AI Ethics in Business|Coursera|Beginner|Certificate|4 weeks (~10 hours/week)|Free (with paid certificate option)||YY|https://www.coursera.org/learn/ai-ethics-business
+UX|Coursera – Ethical Issues in AI and Professional Ethics|Coursera|Introductory|Professional Certificate|2 months (2–3 hours/week)|$170 (discounted to $153)||YY|https://www.coursera.org/learn/ethical-issues-in-ai-and-professional-ethics
+LB|Coursera – Generative AI for Executives|Coursera|Data Scientists|Specialization Certificate|Self-paced|Free|Python, ML|YY|https://www.coursera.org/specializations/generative-ai-for-executives-and-business-leaders
+LI|Coursera – Generative AI for Software Developers|Coursera|Beginner|Learning Path Certificate|Varies|Free with LinkedIn Premium||YY|https://www.coursera.org/specializations/generative-ai-for-software-developers
+UE|Coursera – IBM Data Science|Coursera|Associate Level|Certification|Self-paced|Free|Python, ML|YY|https://www.coursera.org/professional-certificates/ibm-data-science
+UE|CS231n: Convolutional Neural Networks for Visual Recognition|Stanford|Advanced (University Level)|Stanford Credit (enrolled students)|10 weeks|Free (audit)|Python, calculus, linear algebra|NN|https://cs231n.stanford.edu
+UE|DataCamp – AI Engineer for Data Scientists Associate|DataCamp|Intermediate|Certificate|~6 hours|Free (with paid certificate option)|Basic AI and business operations|YY|https://www.datacamp.com/certification/ai-engineer-for-data-scientists-associate
+UG|DataCamp – AI Fundamentals|DataCamp|Privacy Professionals|Certification|Self-paced|Paid|Privacy and AI knowledge|YY|https://www.datacamp.com/certification/ai-fundamentals
+LB|DavidsonX – AI for Marketing Strategy and Creativity|edX|Compliance Professionals|Professional Certificate||||YY|https://www.edx.org/learn/business-management/davidson-and-galileo-ai-for-marketing-strategy-and-creativity
+UG|Digital Education Council AI Literacy Framework|Digital Education Council|Educators|||Free||YY|https://www.digitaleducationcouncil.com/post/digital-education-council-ai-literacy-framework
+UG|Elements of AI|Elements of AI|Beginner|Professional Certificate|Self-paced|Free||YY|https://www.elementsofai.com/
+UX|Ethics of AI MOOC (University of Helsinki)|University of Helsinki|General Public|Certificate (2 ECTS)|Self-paced|Free||YY|https://ethics-of-ai.mooc.fi
+UG|EY AI Skills Passport|EY|Professionals|Certificate|Varies|Free||YY|https://www.ey.com/en_gl/ai-skills-passport
+UE|Full Stack Deep Learning LLM Bootcamp|Full Stack Deep Learning|Advanced||1 week|Paid|ML experience|YY|https://fullstackdeeplearning.com/llm-bootcamp/spring-2023/
+UE|Google – Cloud Skills Boost AI Course 2|Google|Intermediate|Certificate|Varies|Free|ML knowledge|YY|https://www.cloudskillsboost.google/course_templates/539
+UE|Google – Fundamentals of Google AI (edX)|edX|Executives & Business Leaders|Specialization Certificate|4 courses|Free (with paid certificate option)||YY|https://www.edx.org/certificates/professional-certificate/google-fundamentals-of-google-ai-for-web-based-machine-learning
+LD|Google – Generative AI for Educators with Gemini|Google|Professionals|Certificate||||YY|https://grow.google/ai-for-educators/
+LD|Google AI for Education|Google|K–12 Educators & Students||Varies|Free||YY|https://edu.google.com/intl/ALL_us/ai/education/
+UG|Google Cloud Skills Boost AI Course|Google|Beginner|Certificate|2–4 hours|Free||YY|https://www.cloudskillsboost.google/course_templates/536
+LP|Google Prompting Course (Coursera)|Coursera|Beginner|Certificate|2–3 hours|Free||YY|https://www.coursera.org/learn/google-discover-the-art-of-prompting
+UE|HarvardX – CS for AI (edX)|edX|Intermediate|Professional Certificate|Self-paced|Free (with paid certificate option)|Python, statistics|YY|https://www.edx.org/certificates/professional-certificate/harvardx-computer-science-for-artifical-intelligence
+UE|HarvardX – Data Science & ML (edX)|edX|General Public|Certificate|6 weeks|Free||YY|https://www.edx.org/certificates/professional-certificate/harvardx-data-science-and-machine-learning
+UE|Hugging Face LLM Course|Hugging Face|Intermediate||Modular|Free|Python, ML|YY|https://huggingface.co/learn/llm-course/chapter1/1
+LB|IAPP – AIGP Certification|IAPP|Professionals|Professional Certificate|6 weeks|Free (with paid certificate option)|Basic AI knowledge|YY|https://iapp.org/certify/aigp/
+UE|IBM – AI Developer Path|Coursera|Intermediate|Professional Certificate|6 months|Free (with paid certificate option)|Python, ML|YY|https://www.coursera.org/professional-certificates/applied-artifical-intelligence-ibm-watson-ai
+LB|IBM – AI Foundations for Business (Coursera)|Coursera|Beginner|Certification|Self-paced|Included in Premium Membership ($25/month)||YY|https://www.coursera.org/specializations/ibm-ai-foundations-for-business
+LI|IBM – Generative AI for Data Scientists|Coursera|Software Developers|Specialization Certificate|4 courses|Free (with paid certificate option)|Python|YY|http://generative-ai-for-data-scientists-ibm/
+UE|IBM – Watsonx Assistant AI Engineer|IEEE|Professionals|Certification|Self-paced|Paid|AI knowledge|YY|https://www.ibm.com/training/learning-path/ibm-certified-watsonx-assistant-ai-engineer-v1-professional-815
+UE|IBM – Watsonx Data Scientist Associate|IBM|Professional Level|Certification|Self-paced|Free|Python, ML|YY|https://www.ibm.com/training/learning-path/ibm-certified-watsonx-data-scientist-associate-812
+UE|IBM – Watsonx Generative AI Engineer Associate|Coursera|Beginner|Professional Certificate|9 courses|Free (with paid certificate option)||YY|https://www.ibm.com/training/learning-path/ibm-certified-watsonx-generative-ai-engineer-associate-816
+LB|ICA – AI Foundations for Compliance Professionals|edX|Business Professionals|Specialization Certificate|4 courses|Free (with paid certificate option)||YY|https://www.edx.org/certificates/professional-certificate/ica-ai-foundations-for-compliance-professionals
+LB|IEEE – ICAP Professional Certification|IEEE|Beginner|Certificate|2–4 hours|Free||YY|https://standards.ieee.org/products-programs/icap/ieee-certifaied/professional-certification/
+UE|LangChain for LLM Apps (DeepLearning.AI)|DeepLearning.AI|Developers|Certificate|1 hour|Free|Python|YY|https://www.deeplearning.ai/short-courses/langchain-for-llm-application-development/
+UE|LinkedIn – Getting Started with AI & ML|LinkedIn|Developers|Certification|Self-paced|Free|Python, ML|YY|https://www.linkedin.com/learning/paths/getting-started-with-ai-and-machine-learning
+LP|Manus AI Tutorial (DataCamp)|DataCamp|Beginner||1 hour|Free||YY|https://www.datacamp.com/tutorial/manus-ai
+LH|MGH Institute – AI & ML in Healthcare (edX)|edX|Advanced|Graduate Certificate|Varies|Paid|Programming, ML|YY|https://www.edx.org/masters/micromasters/mgh-institute-artificial-intelligence-machine-learning-in-healthcare
+LB|Microsoft – AI for Business Users (edX)|edX|Beginner|Specialization Certificate|~6 months (4 courses)|Free (with paid certificate option)||YY|https://www.edx.org/certificates/professional-certificate/microsoft-ai-for-business-users
+UE|Microsoft – Azure AI Engineer Certification|Microsoft|Beginner|Certification|Self-paced|Free||YY|https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-engineer/?practice-assessment-type=certification
+UE|Microsoft – Azure AI Fundamentals Certification|Microsoft|Professionals|Certificate|Self-paced|Free||YY|https://learn.microsoft.com/en-us/credentials/certifications/azure-ai-fundamentals/?practice-assessment-type=certification
+LB|Microsoft AI Business School|Microsoft|Business Professionals||Varies|Free||YY|https://news.microsoft.com/source/features/ai/ai-business-school/
+UE|Microsoft AI for Beginners|Microsoft|Beginner||Self-paced|Free||YY|https://github.com/microsoft/AI-For-Beginners
+UG|MIT Future of AI|MIT Sloan|General Public||Varies|Free||YY|https://www.futureofai.mit.edu/
+UE|MLOps – Machine Learning Operations|Microsoft|Intermediate|Certification|Self-paced|Free|Azure, ML|YY|http://machine-learning-operations-mlops/
+UG|OECD AI Literacy Framework|OECD|Youth|||Free||YY|https://oecdedutoday.com/new-ai-literacy-framework-to-equip-youth-in-an-age-of-ai/
+UE|OpenAI Academy Learning Hub|OpenAI|Beginner to Advanced|Planned for 2025/2026|Varies|Free||YY|https://academy.openai.com
+UE|OpenAI Cookbook|OpenAI|Intermediate to Advanced||Self-paced|Free|Programming experience|YI|https://cookbook.openai.com/about
+LI|Practical Deep Learning for Coders (Fast.ai)|Fast.ai|Intermediate||~30–60 hours|Free|Python, math|NY|https://course.fast.ai
+LP|Prompting Essentials (Coursera)|Coursera|Beginner|Certificate|3 courses|Free||YY|https://www.coursera.org/specializations/prompting-essentials-google
+UE|Stanford – AI Graduate Certificate|Stanford|Advanced|Professional Certificate|Varies|Paid|Programming, ML|YY|https://online.stanford.edu/programs/artificial-intelligence-graduate-certificate
+UE|Stanford – AI Professional Program|Stanford|General Public|Certification|Self-paced|Paid||YY|https://online.stanford.edu/programs/artificial-intelligence-professional-program
+LB|TrustArc – Responsible AI Certification|TrustArc|Professionals|Certification|Self-paced|Paid|AI governance|YY|https://www.trustarc.com/products/responsible-ai-certification/
+LB|TU Delft – AI in Practice (edX)|edX|K–12 Educators|Certificate|Varies|Free||YY|https://www.edx.org/learn/artificial-intelligence/delft-university-of-technology-ai-in-practice-applying-ai
+UG|UNESCO AI Competency Framework|UNESCO|K–12 Educators & Students|||Free||YY|https://ai4edu.eu/2024/11/12/unescos-ai-competency-frameworks-equipping-educators-and-students-for-the-age-of-ai/
+LB|UNITAR – AI & Professional Skills|BCS|General Public / Professionals|Certification|1 day classroom or ~40 hours self-study|£125 + VAT + optional remote proctoring (£35)|None|YY|https://www.bcs.org/qualifications-and-certifications/certifications-for-professionals/artificial-intelligence-ai-certifications/bcs-essentials-certificate-in-artificial-intelligence/
+LD|University of Florida – K–12 AI Education Program|University of Florida|Intermediate|Certificate|Self-paced|Free|Python, ML|YY|https://ai.ufl.edu/teaching-with-ai/k-12-ai-education-program/
+UE|USAI – Certified AI Scientist|USAI|Professionals|Certification|Self-paced|Paid|Ethics, AI|YY|https://www.usaii.org/artificial-intelligence-certifications/certified-artificial-intelligence-scientist
+UE|Vector Databases with ChromaDB (Coursera)|Coursera|Intermediate|Certificate|4 hours|Free|Python|YY|https://www.coursera.org/learn/vector-databases-introduction-with-chromadb
+LI|Vibe Coding 101 with Replit (DeepLearning.AI)|DeepLearning.AI|Beginner|Certificate|1 hour|Free||YY|https://www.deeplearning.ai/short-courses/vibe-coding-101-with-replit/
+UE|Weaviate Academy|Weaviate|Intermediate||Modular|Free|Vector DB knowledge|YY|https://weaviate.io/academy
+UE|Weaviate Knowledge Cards|Weaviate|Intermediate||Short lessons|Free||YY|https://weaviate.io/learn/knowledgecards/vector-database
+LB|Wharton – AI for Business (Coursera)|Coursera|Middle & High School Educators|Certificate (PD credit eligible)|~2 hours (self-paced)|Free||YY|https://www.coursera.org/specializations/ai-for-business-wharton
+UE|WQU – AI Lab: Computer Vision|WQU|Intermediate Learners|Certificate|10-16 Weeks Self-Paced, 10-15 Hours/Week|Free|Python, ML, Data Structures|YY|https://www.wqu.edu/ai-lab-computer-vision
